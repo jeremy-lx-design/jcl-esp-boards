@@ -39,19 +39,19 @@ extern "C" {
 #endif
 
 /* Probe optional parts. Call once at boot. */
-void jcl_board_init(void);
+void        jcl_board_init(void);
 
-uint32_t jcl_board_caps(void);
-void jcl_board_add_caps(uint32_t caps);
+uint32_t    jcl_board_caps(void);
+void        jcl_board_add_caps(uint32_t caps);
 
 /* "devkit", "ws-amoled-191", ... (CONFIG_JCL_BOARD_ID) */
 const char *jcl_board_id(void);
 
 /* Touch: true while touched, with coordinates in panel space (536x240, unrotated). */
-bool jcl_board_touch_read(int *x, int *y);
+bool        jcl_board_touch_read(int *x, int *y);
 
 /* Shared I2C bus handle (i2c_master_bus_handle_t), NULL if the board has none. */
-void *jcl_board_i2c_bus(void);
+void       *jcl_board_i2c_bus(void);
 
 #ifdef __cplusplus
 }

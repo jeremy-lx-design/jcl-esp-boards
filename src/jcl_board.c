@@ -3,7 +3,6 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_log.h"
-#include "sdkconfig.h"
 #include "jcl_no_heap.h"
 
 static const char             *TAG = "board";
@@ -12,29 +11,24 @@ static uint32_t                s_caps;
 static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_touch;
 
-#ifdef JCL_BOARD_I2C_SDA
-#define I2C_SDA JCL_BOARD_I2C_SDA
-#define I2C_SCL JCL_BOARD_I2C_SCL
-#endif
-
 #define FT3168_ADDR 0x38
 
 void jcl_board_init(void) {
-    if (CONFIG_JCL_LED_GPIO >= 0) s_caps |= JCL_BOARD_CAP_LED;
-    if (CONFIG_JCL_BUTTON_GPIO >= 0) {
+    if (JCL_BOARD_LED_GPIO >= 0) s_caps |= JCL_BOARD_CAP_LED;
+    if (JCL_BOARD_BUTTON_GPIO >= 0) {
         gpio_config_t io = {
-            .pin_bit_mask = 1ULL << CONFIG_JCL_BUTTON_GPIO,
+            .pin_bit_mask = 1ULL << JCL_BOARD_BUTTON_GPIO,
             .mode         = GPIO_MODE_INPUT,
             .pull_up_en   = GPIO_PULLUP_ENABLE,
         };
         gpio_config(&io);
         s_caps |= JCL_BOARD_CAP_BUTTON;
     }
-#ifdef I2C_SDA
+#ifdef JCL_BOARD_I2C_SDA
     i2c_master_bus_config_t bc = {
         .i2c_port                     = I2C_NUM_0,
-        .sda_io_num                   = I2C_SDA,
-        .scl_io_num                   = I2C_SCL,
+        .sda_io_num                   = JCL_BOARD_I2C_SDA,
+        .scl_io_num                   = JCL_BOARD_I2C_SCL,
         .clk_source                   = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt            = 7,
         .flags.enable_internal_pullup = true,
@@ -44,7 +38,7 @@ void jcl_board_init(void) {
         s_bus = NULL;
     }
 #endif
-#if CONFIG_JCL_BOARD_WS_AMOLED_191
+#if JCL_BOARD_RM67162 /* FT3168 touch sits on the panel */
     if (s_bus && i2c_master_probe(s_bus, FT3168_ADDR, 50) == ESP_OK) {
         i2c_device_config_t dc = {
             .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = FT3168_ADDR, .scl_speed_hz = 300000};
@@ -62,7 +56,7 @@ uint32_t    jcl_board_caps(void) { return s_caps; }
 
 void        jcl_board_add_caps(uint32_t caps) { s_caps |= caps; }
 
-const char *jcl_board_id(void) { return CONFIG_JCL_BOARD_ID; }
+const char *jcl_board_id(void) { return JCL_BOARD_ID; }
 
 void       *jcl_board_i2c_bus(void) { return s_bus; }
 

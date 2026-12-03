@@ -1,6 +1,10 @@
 /*
- * jcl-esp-boards: what this board has, found at boot (Kconfig board profile
- * + probing for optional parts like touch or an OLED), and its pins.
+ * jcl-esp-boards: what this board has, found at boot (board header + probing
+ * for optional parts like touch or an OLED), and its pins.
+ *
+ * The board is picked at build time (jcl_board.cmake, -D JCL_BOARD=<id>) and
+ * described by include/boards/<id>.h. The project's optional jcl_config.h is
+ * read first, so it can override any JCL_BOARD_* value below.
  * Board sdkconfig fragments: boards/<id>.defaults.
  */
 #pragma once
@@ -8,10 +12,56 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "sdkconfig.h"
+#include "sdkconfig.h" /* CONFIG_IDF_TARGET_* */
+
+#if defined(__has_include)
+#if __has_include("jcl_config.h")
+#include "jcl_config.h"
+#endif
+#endif
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+#if defined(JCL_BOARD_WS_AMOLED_191)
+#include "boards/ws-amoled-191.h"
+#elif defined(JCL_BOARD_DEVKIT) || !defined(JCL_BOARD_ID)
+#include "boards/devkit.h"
+#else
+#error "jcl-esp-boards: unknown board, add its header to jcl_board.h"
+#endif
+
+#ifndef JCL_BOARD_ID
+#define JCL_BOARD_ID "devkit" /* project doesn't use jcl_board.cmake */
+#endif
+
+/* Anything the board header leaves out: not on this board. */
+#ifndef JCL_BOARD_LED_GPIO
+#define JCL_BOARD_LED_GPIO -1 /* WS2812 status LED */
+#endif
+#ifndef JCL_BOARD_BUTTON_GPIO
+#define JCL_BOARD_BUTTON_GPIO -1 /* active low */
+#endif
+#ifndef JCL_BOARD_RM67162
+#define JCL_BOARD_RM67162 0 /* 536x240 AMOLED, JCL_BOARD_LCD_* pins */
+#endif
+#ifndef JCL_BOARD_OLED
+#define JCL_BOARD_OLED 0 /* 128x32 SSD1306 on the board's I2C bus */
+#endif
+#ifndef JCL_BOARD_OLED_ADDR
+#define JCL_BOARD_OLED_ADDR 0x3C
+#endif
+#if JCL_BOARD_OLED && !defined(JCL_BOARD_I2C_SDA)
+#error "JCL_BOARD_OLED needs JCL_BOARD_I2C_SDA and JCL_BOARD_I2C_SCL"
+#endif
+/*
+ * Default max Wi-Fi TX power (dBm, 2..20). Some boards (poor antenna matching
+ * or power regulation) can't connect at full power: the AP never hears them and
+ * connects fail with reason 2 (AUTH_EXPIRE). Lower it for those.
+ */
+#ifndef JCL_BOARD_WIFI_TX_DBM
+#define JCL_BOARD_WIFI_TX_DBM 20
 #endif
 
 #define JCL_BOARD_CAP_LED    0x01 /* RGB status LED */
@@ -21,30 +71,13 @@ extern "C" {
 #define JCL_BOARD_CAP_OLED   0x10 /* 2-line text display */
 #define JCL_BOARD_CAP_TOUCH  0x20
 
-#if CONFIG_JCL_BOARD_WS_AMOLED_191
-/* RM67162 QSPI panel */
-#define JCL_BOARD_LCD_CS  6
-#define JCL_BOARD_LCD_CLK 47
-#define JCL_BOARD_LCD_D0  18
-#define JCL_BOARD_LCD_D1  7
-#define JCL_BOARD_LCD_D2  48
-#define JCL_BOARD_LCD_D3  5
-#define JCL_BOARD_LCD_RST 17
-/* shared I2C (IMU, touch) */
-#define JCL_BOARD_I2C_SDA 40
-#define JCL_BOARD_I2C_SCL 39
-#elif CONFIG_JCL_OLED_SSD1306
-#define JCL_BOARD_I2C_SDA CONFIG_JCL_OLED_SDA
-#define JCL_BOARD_I2C_SCL CONFIG_JCL_OLED_SCL
-#endif
-
 /* Probe optional parts. Call once at boot. */
 void        jcl_board_init(void);
 
 uint32_t    jcl_board_caps(void);
 void        jcl_board_add_caps(uint32_t caps);
 
-/* "devkit", "ws-amoled-191", ... (CONFIG_JCL_BOARD_ID) */
+/* "devkit", "ws-amoled-191", ... (JCL_BOARD_ID) */
 const char *jcl_board_id(void);
 
 /* Touch: true while touched, with coordinates in panel space (536x240, unrotated). */

@@ -3,6 +3,8 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "jcl_no_heap.h"
 
 static const char             *TAG = "board";
@@ -11,7 +13,7 @@ static uint32_t                s_caps;
 static i2c_master_bus_handle_t s_bus;
 static i2c_master_dev_handle_t s_touch;
 
-#define FT3168_ADDR 0x38
+#define FT_TOUCH_ADDR 0x38 /* FocalTech: FT3168, FT6336U... */
 
 void jcl_board_init(void) {
     if (JCL_BOARD_LED_GPIO >= 0) s_caps |= JCL_BOARD_CAP_LED;
@@ -38,10 +40,20 @@ void jcl_board_init(void) {
         s_bus = NULL;
     }
 #endif
-#if JCL_BOARD_RM67162 /* FT3168 touch sits on the panel */
-    if (s_bus && i2c_master_probe(s_bus, FT3168_ADDR, 50) == ESP_OK) {
+#if JCL_BOARD_TOUCH_FT
+#if JCL_BOARD_TOUCH_RST >= 0
+    {
+        gpio_config_t rst = {.pin_bit_mask = 1ULL << JCL_BOARD_TOUCH_RST, .mode = GPIO_MODE_OUTPUT};
+        gpio_config(&rst);
+        gpio_set_level(JCL_BOARD_TOUCH_RST, 0);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        gpio_set_level(JCL_BOARD_TOUCH_RST, 1);
+        vTaskDelay(pdMS_TO_TICKS(300)); /* FT6336U: ready 300 ms after reset */
+    }
+#endif
+    if (s_bus && i2c_master_probe(s_bus, FT_TOUCH_ADDR, 50) == ESP_OK) {
         i2c_device_config_t dc = {
-            .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = FT3168_ADDR, .scl_speed_hz = 300000};
+            .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = FT_TOUCH_ADDR, .scl_speed_hz = 300000};
         if (i2c_master_bus_add_device(s_bus, &dc, &s_touch) == ESP_OK) {
             uint8_t normal[2] = {0x00, 0x00}; /* device mode: normal */
             i2c_master_transmit(s_touch, normal, 2, 50);
@@ -66,12 +78,18 @@ bool        jcl_board_touch_read(int *x, int *y) {
     if (i2c_master_transmit_receive(s_touch, &reg, 1, b, 5, 20) != ESP_OK || (b[0] & 0x0f) == 0) {
         return false;
     }
-    /* FT3168 reports in portrait; map to the 536x240 landscape panel (as Waveshare's demo). */
-    int ty = ((b[1] & 0x0f) << 8) | b[2];
-    int tx = ((b[3] & 0x0f) << 8) | b[4];
-    if (tx > 535) tx = 535;
-    if (ty > 239) ty = 239;
-    *x = tx;
-    *y = 239 - ty;
+#if JCL_BOARD_TOUCH_FT
+    int rx = ((b[1] & 0x0f) << 8) | b[2];
+    int ry = ((b[3] & 0x0f) << 8) | b[4];
+    int tx = JCL_BOARD_TOUCH_SWAP_XY ? ry : rx;
+    int ty = JCL_BOARD_TOUCH_SWAP_XY ? rx : ry;
+    if (tx > JCL_BOARD_TOUCH_W - 1) tx = JCL_BOARD_TOUCH_W - 1;
+    if (ty > JCL_BOARD_TOUCH_H - 1) ty = JCL_BOARD_TOUCH_H - 1;
+    *x = JCL_BOARD_TOUCH_INV_X ? JCL_BOARD_TOUCH_W - 1 - tx : tx;
+    *y = JCL_BOARD_TOUCH_INV_Y ? JCL_BOARD_TOUCH_H - 1 - ty : ty;
+    ESP_LOGD(TAG, "touch raw %d,%d -> %d,%d", rx, ry, *x, *y);
     return true;
+#else
+    return false;
+#endif
 }

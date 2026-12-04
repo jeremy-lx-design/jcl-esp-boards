@@ -10,7 +10,7 @@ In the project's CMakeLists.txt, after `include(project.cmake)` and before `proj
 include(../libs/jcl-esp-boards/jcl_board.cmake)
 ```
 
-then pick the board with `idf.py -D JCL_BOARD=ws-amoled-191 build` (default `devkit`). Any `JCL_BOARD_*` value (LED pin, button, OLED, Wi-Fi TX power) can be overridden in the project's `jcl_config.h`. To add a board, add `include/boards/<id>.h` and one line in `jcl_board.h`.
+then pick the board with `idf.py -D JCL_BOARD=ws-amoled-191 build` (default `devkit`; also `freenove-s3-28`). Any `JCL_BOARD_*` value (LED pin, button, OLED, Wi-Fi TX power) can be overridden in the project's `jcl_config.h`. To add a board, add `include/boards/<id>.h` and one line in `jcl_board.h`.
 
 Part of the jcl libraries (category: ESP firmware). Used by [ble-tracking](https://github.com/jeremy-lx-design/ble-tracking).
 

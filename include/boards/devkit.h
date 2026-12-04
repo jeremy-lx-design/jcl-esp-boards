@@ -2,8 +2,9 @@
  * Espressif DevKitC: ESP32-S3-DevKitC-1 or ESP32-C6-DevKitC-1, WS2812 RGB LED,
  * BOOT button. Included by jcl_board.h; override any pin in jcl_config.h.
  *
- * Optional 128x32 SSD1306 OLED: in jcl_config.h define JCL_BOARD_OLED 1 and
- * its I2C pins, JCL_BOARD_I2C_SDA / JCL_BOARD_I2C_SCL.
+ * Optional SSD1306 OLED: in jcl_config.h define JCL_BOARD_OLED 1, its I2C
+ * pins JCL_BOARD_I2C_SDA / JCL_BOARD_I2C_SCL, and JCL_BOARD_OLED_H 64 for a
+ * 128x64 module (default 128x32). Power it from 3V3, not a GPIO.
  */
 #pragma once
 

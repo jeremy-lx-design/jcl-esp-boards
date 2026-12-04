@@ -20,6 +20,14 @@
 #define JCL_BOARD_I2C_SDA 40
 #define JCL_BOARD_I2C_SCL 39
 
+/* FT3168 touch at 0x38, probed at boot; reports portrait, mapped as Waveshare's demo */
+#define JCL_BOARD_TOUCH_FT      1
+#define JCL_BOARD_TOUCH_W       536
+#define JCL_BOARD_TOUCH_H       240
+#define JCL_BOARD_TOUCH_SWAP_XY 1
+#define JCL_BOARD_TOUCH_INV_X   0
+#define JCL_BOARD_TOUCH_INV_Y   1
+
 #ifndef JCL_BOARD_BUTTON_GPIO
 #define JCL_BOARD_BUTTON_GPIO 0
 #endif

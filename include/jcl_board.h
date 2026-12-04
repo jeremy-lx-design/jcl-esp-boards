@@ -26,6 +26,8 @@ extern "C" {
 
 #if defined(JCL_BOARD_WS_AMOLED_191)
 #include "boards/ws-amoled-191.h"
+#elif defined(JCL_BOARD_FREENOVE_S3_28)
+#include "boards/freenove-s3-28.h"
 #elif defined(JCL_BOARD_DEVKIT) || !defined(JCL_BOARD_ID)
 #include "boards/devkit.h"
 #else
@@ -46,8 +48,37 @@ extern "C" {
 #ifndef JCL_BOARD_RM67162
 #define JCL_BOARD_RM67162 0 /* 536x240 AMOLED, JCL_BOARD_LCD_* pins */
 #endif
+#ifndef JCL_BOARD_ILI9341
+#define JCL_BOARD_ILI9341 0 /* 320x240 SPI LCD, JCL_BOARD_LCD_* pins */
+#endif
+/*
+ * FocalTech touch controller (FT3168, FT6336U...) at 0x38 on the board's I2C
+ * bus, probed at boot. Raw points are mapped to panel space (TOUCH_W x TOUCH_H,
+ * unrotated): swap x/y first, then invert either axis.
+ */
+#ifndef JCL_BOARD_TOUCH_FT
+#define JCL_BOARD_TOUCH_FT 0
+#endif
+#ifndef JCL_BOARD_TOUCH_RST
+#define JCL_BOARD_TOUCH_RST -1
+#endif
+#if JCL_BOARD_TOUCH_FT && !(defined(JCL_BOARD_I2C_SDA) && defined(JCL_BOARD_TOUCH_W) && defined(JCL_BOARD_TOUCH_H))
+#error "JCL_BOARD_TOUCH_FT needs JCL_BOARD_I2C_SDA / _SCL and JCL_BOARD_TOUCH_W / _H"
+#endif
+#ifndef JCL_BOARD_TOUCH_SWAP_XY
+#define JCL_BOARD_TOUCH_SWAP_XY 0
+#endif
+#ifndef JCL_BOARD_TOUCH_INV_X
+#define JCL_BOARD_TOUCH_INV_X 0
+#endif
+#ifndef JCL_BOARD_TOUCH_INV_Y
+#define JCL_BOARD_TOUCH_INV_Y 0
+#endif
 #ifndef JCL_BOARD_OLED
-#define JCL_BOARD_OLED 0 /* 128x32 SSD1306 on the board's I2C bus */
+#define JCL_BOARD_OLED 0 /* SSD1306 on the board's I2C bus */
+#endif
+#ifndef JCL_BOARD_OLED_H
+#define JCL_BOARD_OLED_H 32 /* 32 or 64 (128x64 modules, e.g. most 0.96") */
 #endif
 #ifndef JCL_BOARD_OLED_ADDR
 #define JCL_BOARD_OLED_ADDR 0x3C
@@ -67,8 +98,8 @@ extern "C" {
 #define JCL_BOARD_CAP_LED    0x01 /* RGB status LED */
 #define JCL_BOARD_CAP_BUTTON 0x02
 #define JCL_BOARD_CAP_SCREEN 0x04 /* any display (graphic or text) */
-#define JCL_BOARD_CAP_AMOLED 0x08 /* 536x240 graphic display */
-#define JCL_BOARD_CAP_OLED   0x10 /* 2-line text display */
+#define JCL_BOARD_CAP_AMOLED 0x08 /* graphic display (536x240 AMOLED, 320x240 LCD) */
+#define JCL_BOARD_CAP_OLED   0x10 /* text display (2 or 4 lines) */
 #define JCL_BOARD_CAP_TOUCH  0x20
 
 /* Probe optional parts. Call once at boot. */
@@ -77,10 +108,10 @@ void        jcl_board_init(void);
 uint32_t    jcl_board_caps(void);
 void        jcl_board_add_caps(uint32_t caps);
 
-/* "devkit", "ws-amoled-191", ... (JCL_BOARD_ID) */
+/* "devkit", "ws-amoled-191", "freenove-s3-28", ... (JCL_BOARD_ID) */
 const char *jcl_board_id(void);
 
-/* Touch: true while touched, with coordinates in panel space (536x240, unrotated). */
+/* Touch: true while touched, with coordinates in panel space (JCL_BOARD_TOUCH_W x _H, unrotated). */
 bool        jcl_board_touch_read(int *x, int *y);
 
 /* Shared I2C bus handle (i2c_master_bus_handle_t), NULL if the board has none. */

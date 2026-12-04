@@ -27,5 +27,8 @@ if(EXISTS ${_jcl_boards_dir}/boards/${JCL_BOARD}.defaults)
 endif()
 if(NOT SDKCONFIG AND NOT JCL_BOARD STREQUAL "devkit")
     set(SDKCONFIG ${CMAKE_SOURCE_DIR}/sdkconfig.${JCL_BOARD})
+    # project.cmake already resolved the sdkconfig path when it was included
+    # (into its own `sdkconfig` variable, used by project()): update that too.
+    get_filename_component(sdkconfig "${SDKCONFIG}" ABSOLUTE)
 endif()
 message(STATUS "jcl-esp-boards: board ${JCL_BOARD}")
